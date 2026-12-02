@@ -218,6 +218,22 @@ describe("transcription presets", () => {
     });
   });
 
+  it("rejects a non-http base URL from the environment", () => {
+    const absent = join(dir, "absent.json");
+    for (const baseUrl of ["ftp://example.com/v1", "file:///etc/passwd", "not-a-url"]) {
+      const error = errorOf(() =>
+        loadConfig({
+          CLIPY_LOCAL_CONFIG: absent,
+          CLIPY_TRANSCRIBE_BASE_URL: baseUrl,
+          CLIPY_TRANSCRIBE_MODEL: "whisper-1",
+        }),
+      );
+      expect(error.message).toMatch(/transcription base URL must be an http:\/\/ or https:\/\/ URL/);
+      expect(error.message).toContain(absent);
+      expect(error.message).not.toContain(baseUrl);
+    }
+  });
+
   it("drops the saved transcription key when the base URL moves", () => {
     saveConfig({ transcription: { kind: "openai", apiKey: "sk-file" } }, env);
     expect(loadConfig({ ...env, CLIPY_TRANSCRIBE_BASE_URL: "https://api.openai.com/v1" }).transcription).toMatchObject({
